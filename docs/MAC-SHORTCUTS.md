@@ -85,6 +85,12 @@ Different from a Mac:
 - **The Touch Bar service is patched.** keyd takes the keyboard for itself, so the original service would no longer see Fn and could not show F1 to F12. The patched one asks the kernel whether Fn is held.
 - **A libinput setting** marks keyd's keyboard as built in, so the touchpad still ignores your palms while you type.
 
+## What was tested
+
+- Every rule, on a fake keyboard, with `sudo ./install.sh mac-keys-test`: 221 checks over apps, terminals and Files.
+- After a restart of a MacBookPro14,3 with Ubuntu 26.04 and GNOME 50, keyd, the service, the extension and the Touch Bar all start by themselves.
+- Not every shortcut was tried in every app. An app that uses other Ctrl shortcuts than usual will differ.
+
 ## Change the rules
 
 Edit `/etc/keyd/mac-keys.conf`, then run `sudo systemctl restart keyd`. `man keyd.rvaiya` explains the format.
