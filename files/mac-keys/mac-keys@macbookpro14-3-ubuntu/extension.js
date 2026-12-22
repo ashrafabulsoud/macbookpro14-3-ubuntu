@@ -1,4 +1,5 @@
-// Tells mac-keys-focus whether a terminal is in front: `t` or `a`, nothing else.
+// Tells mac-keys-focus what is in front: a terminal (`t`), the file manager (`f`)
+// or another app (`a`), nothing else.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -11,6 +12,8 @@ const TERMINALS = [
     'ptyxis', 'terminal', 'console', 'kgx', 'konsole', 'kitty', 'alacritty',
     'ghostty', 'wezterm', 'xterm', 'tilix', 'terminator', 'guake', 'foot',
 ];
+
+const FILE_MANAGERS = ['nautilus'];
 
 export default class MacKeysExtension extends Extension {
     enable() {
@@ -34,7 +37,8 @@ export default class MacKeysExtension extends Extension {
     _update() {
         const window = global.display.focus_window;
         const name = `${window?.get_wm_class() ?? ''} ${window?.get_sandboxed_app_id() ?? ''}`.toLowerCase();
-        this._send(TERMINALS.some(t => name.includes(t)) ? 't' : 'a');
+        const matches = list => list.some(part => name.includes(part));
+        this._send(matches(TERMINALS) ? 't' : matches(FILE_MANAGERS) ? 'f' : 'a');
     }
 
     _send(mode) {

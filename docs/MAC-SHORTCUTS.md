@@ -22,11 +22,29 @@ sudo ./install.sh mac-keys-test    # checks every rule on a fake keyboard; do no
 | Cmd+Shift+[ or ] | Previous or next tab | The same |
 | Cmd+[ or ] | Back, forward | Nothing |
 | Cmd+Left, Right | Start or end of the line | The same |
-| Cmd+Up, Down | Top or bottom of the document | Nothing |
+| Cmd+Up, Down | Top or bottom of the document | Top or bottom of the output |
+| Cmd+O, P, R, L, G, B, I, U | Open, print, reload, address bar, find next, bold, italic, underline, where the app uses the same Ctrl shortcut | Nothing |
+| Cmd+, | Settings, where the app supports it | Settings |
+| Cmd+plus, minus, 0 | Zoom in, out, reset | The same |
+| Cmd+Shift+T | Reopen the closed tab, in browsers | Reopen the closed tab |
+| Cmd+Option+Left, Right | Previous or next tab | The same |
+| Cmd+Option+I, J, U | Developer tools, console, page source, in browsers | Nothing |
+| Ctrl+A, E | Start or end of the line | The same, by the shell |
+| Ctrl+K, D | Delete to the end of the line, delete forward | The same, by the shell |
 | Cmd+Backspace | Delete the whole line | The same |
 | Option+Left, Right | Move by word | The same |
 | Option+Backspace | Delete a word | The same |
-| Ctrl+C, Ctrl+D and so on | As on Linux | Stop the program, end input and so on |
+| Other Ctrl keys, such as Ctrl+C | As on Linux | Stop the program, end input and so on |
+
+In Files, as in Finder:
+
+| Shortcut | Action |
+|---|---|
+| Cmd+Backspace | Move to the trash |
+| Cmd+Up | Parent folder |
+| Cmd+Down, Cmd+O | Open |
+| Cmd+I | Properties |
+| Cmd+Shift+N | New folder |
 
 Everywhere:
 
@@ -41,6 +59,8 @@ Everywhere:
 | Cmd+Shift+4 or 5 | Screenshot tool |
 | Cmd+Ctrl+F | Full screen |
 | Cmd+Ctrl+Q | Lock the screen |
+| Cmd+Shift+Q | Log out (asks first) |
+| Cmd+Ctrl+Space | Emoji, in GNOME apps |
 | Ctrl+Left, Right | Previous or next desktop |
 | Ctrl+Up | Overview |
 
@@ -50,6 +70,8 @@ Different from a Mac:
 
 - Cmd+Backspace deletes the whole line, not only the part before the cursor.
 - Cmd+Q closes the window in front, not every window of the app.
+- In Files, Cmd+Backspace also applies while you rename a file: there it deletes one character forward.
+- Cmd+Option+Esc (force quit), Quick Look, Mission Control's other keys and shortcuts that exist only in Mac apps have no equivalent here.
 - Option does not type special characters such as ©.
 - Any Cmd key not listed acts as Ctrl in apps and does nothing in terminals.
 - Other keyboards you connect get the same shortcuts. Their Windows key is Cmd.
@@ -57,8 +79,8 @@ Different from a Mac:
 ## How it works
 
 - **[keyd](https://github.com/rvaiya/keyd)**, from Ubuntu's packages, changes the keys before any app sees them. The rules are in `files/mac-keys/mac-keys.conf`.
-- **A GNOME extension** notices whether a terminal is in front. It has to: Cmd+C is Ctrl+C in apps, but in a terminal Ctrl+C stops the running program.
-- **`mac-keys-focus`**, a small service, passes that on to keyd. It accepts two messages, "terminal" and "app". The extension does not get direct access to keyd, because that would allow running commands as root.
+- **A GNOME extension** notices whether a terminal, Files or another app is in front. It has to: Cmd+C is Ctrl+C in apps, but in a terminal Ctrl+C stops the running program.
+- **`mac-keys-focus`**, a small service, passes that on to keyd. It accepts three messages: "terminal", "Files" and "app". The extension does not get direct access to keyd, because that would allow running commands as root.
 - **Terminal rules are the default**, at login and whenever the extension is not running.
 - **The Touch Bar service is patched.** keyd takes the keyboard for itself, so the original service would no longer see Fn and could not show F1 to F12. The patched one asks the kernel whether Fn is held.
 - **A libinput setting** marks keyd's keyboard as built in, so the touchpad still ignores your palms while you type.

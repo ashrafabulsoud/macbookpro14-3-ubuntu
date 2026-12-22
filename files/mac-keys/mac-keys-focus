@@ -1,9 +1,9 @@
 #!/usr/bin/python3 -I
-"""Switch the keyd layers between terminal and app rules.
+"""Switch the keyd layers between terminal, app and file manager rules.
 
 The GNOME extension runs as the user and must not get access to keyd's own
 socket: whoever can use that can run commands as root. This service sits in
-between and understands exactly two one-byte messages, `t` and `a`.
+between and understands exactly three one-byte messages: `t`, `a` and `f`.
 """
 import os
 import socket
@@ -12,11 +12,18 @@ import sys
 
 SOCKET = "/run/mac-keys/focus.sock"
 KEYD = "/usr/bin/keyd.rvaiya" if os.path.exists("/usr/bin/keyd.rvaiya") else "keyd"
+LINE = "cmd.backspace=macro(home S-end backspace)"
+# Ctrl+A, E, K and D edit text on a Mac; in terminals the shell does that itself.
+EDIT = ["control.a=home", "control.e=end", "control.k=macro(S-end delete)", "control.d=delete"]
+PLAIN = ["control.a=C-a", "control.e=C-e", "control.k=C-k", "control.d=C-d"]
+APP = ["leftmeta=layer(cmd)", "rightmeta=layer(cmd)",
+       "opt.left=C-left", "opt.right=C-right", "opt.backspace=C-backspace", "opt.delete=C-delete"]
 MODES = {
     b"t": ["leftmeta=layer(tcmd)", "rightmeta=layer(tcmd)",
-           "opt.left=A-b", "opt.right=A-f", "opt.backspace=A-backspace", "opt.delete=A-d"],
-    b"a": ["leftmeta=layer(cmd)", "rightmeta=layer(cmd)",
-           "opt.left=C-left", "opt.right=C-right", "opt.backspace=C-backspace", "opt.delete=C-delete"],
+           "opt.left=A-b", "opt.right=A-f", "opt.backspace=A-backspace", "opt.delete=A-d", *PLAIN],
+    b"a": [*APP, *EDIT, LINE, "cmd.up=C-home", "cmd.down=C-end", "cmd.i=C-i", "cmd.o=C-o"],
+    # Files: move to the trash, parent folder, open, properties
+    b"f": [*APP, *EDIT, "cmd.backspace=delete", "cmd.up=A-up", "cmd.down=A-down", "cmd.i=A-enter", "cmd.o=A-down"],
 }
 
 
