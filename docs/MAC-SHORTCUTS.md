@@ -23,7 +23,7 @@ sudo ./install.sh mac-keys-test    # checks every rule on a fake keyboard; do no
 | Cmd+[ or ] | Back, forward | Nothing |
 | Cmd+Left, Right | Start or end of the line | The same |
 | Cmd+Up, Down | Top or bottom of the document | Nothing |
-| Cmd+Backspace | Delete to the start of the line | The same |
+| Cmd+Backspace | Delete the whole line | The same |
 | Option+Left, Right | Move by word | The same |
 | Option+Backspace | Delete a word | The same |
 | Ctrl+C, Ctrl+D and so on | As on Linux | Stop the program, end input and so on |
@@ -33,7 +33,8 @@ Everywhere:
 | Shortcut | Action |
 |---|---|
 | Cmd+Space | Search and overview |
-| **Ctrl+Space** | **Switch the keyboard language** |
+| **Tap Fn**, or Ctrl+Space | **Switch the keyboard language** |
+| Hold Fn | F1 to F12 on the Touch Bar |
 | Cmd+Tab, Cmd+` | Next app, next window of the same app |
 | Cmd+H, Cmd+M | Minimise |
 | Cmd+Shift+3 | Screenshot of the whole screen |
@@ -43,8 +44,11 @@ Everywhere:
 | Ctrl+Left, Right | Previous or next desktop |
 | Ctrl+Up | Overview |
 
+A tap on Fn means letting go within 0.3 seconds without pressing another key.
+
 Different from a Mac:
 
+- Cmd+Backspace deletes the whole line, not only the part before the cursor.
 - Cmd+Q closes the window in front, not every window of the app.
 - Option does not type special characters such as ©.
 - Any Cmd key not listed acts as Ctrl in apps and does nothing in terminals.

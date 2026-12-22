@@ -366,8 +366,8 @@ do_mac_keys() {
 	need_user
 	local v entry schema key value saved=$UHOME/.local/state/mac-keys-settings.txt
 	[ -S "/run/user/$UID_/bus" ] || die "run this from a terminal on your desktop"
-	confirm yes "This makes Cmd work as on a Mac in every app and in terminals. Ctrl+Space will switch
-the keyboard language, and Cmd+Space will open search. Your current settings are saved for undo."
+	confirm yes "This makes Cmd work as on a Mac in every app and in terminals. A tap on Fn (or Ctrl+Space)
+will switch the keyboard language, and Cmd+Space will open search. Your current settings are saved for undo."
 	v=$(dpkg-query -W -f='${db:Status-Status} ${Version}' t1bridge-ubuntu 2>/dev/null || :)
 	if [[ $v == installed* ]] && dpkg --compare-versions "${v#* }" lt 0.1.12-2; then
 		# Older builds lose the Fn key when keyd takes the keyboard.
@@ -422,7 +422,7 @@ do_mac_keys_test() {
 	# The same rules, but for the fake keyboard only
 	sed -e 's/^\*$/1234:5678/' -e '/^-05ac:8600$/d' "$F/mac-keys/mac-keys.conf" > /run/mac-keys-test.conf
 	mount --bind /run/mac-keys-test.conf "$KEYS_CONF"
-	systemctl restart keyd; systemctl start mac-keys-focus; sleep 1
+	systemctl restart keyd; sleep 1; systemctl stop mac-keys-focus
 	timeout 60 python3 -I "$HERE/tests/mac-keys-test.py" || rc=$?
 	return "$rc"
 }
