@@ -14,6 +14,8 @@ Each part keeps its own licence. The licence texts are inside each folder or arc
 Changes made here:
 
 - `t1bridge-ubuntu/build-fprint.sh` can use the bundled Ubuntu sources (marked "Local change").
+- `t1bridge-ubuntu/build-deb.sh` builds package revision 2.
+- `t1bridge/crates/t1-touchbar-hw/src/service.rs` also reads Fn from the kernel's key state, so that it works together with keyd (marked "Local change").
 - `t1-revive/build.sh` was made executable.
 - `snd_hda_macbookpro` is without its two large test recordings (`tests/*.wav`).
 

@@ -74,6 +74,14 @@ It should be `2`. If it is empty, something switched the T1 off. Check that `/et
 
 **Do not run `t1bridge` recovery commands.** They can put the T1 back in recovery mode.
 
+## Mac shortcuts
+
+**Cmd+C does not copy in an app, or terminal rules apply everywhere.** The extension is not running. Log out and in, then run `gnome-extensions info mac-keys@macbookpro14-3-ubuntu`. It should say ACTIVE.
+
+**The Touch Bar does not show F1 to F12 while Fn is held.** Check that `dpkg -s t1bridge-ubuntu` shows version 0.1.12-2 or newer, then run `sudo systemctl restart t1-touchbar-hw`.
+
+**See which rules are in use.** Run `journalctl -b -u keyd -u mac-keys-focus`.
+
 ## The Mac does not start properly
 
 Hold Esc during start, choose **Advanced options**, then an entry ending in **(recovery mode)** and the root shell:

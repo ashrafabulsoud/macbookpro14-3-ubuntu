@@ -491,6 +491,16 @@ fn process_input(
             }
             FnRead::Idle => {}
         }
+    } else {
+        // Local change (macbookpro14-3-ubuntu): a key remapper such as keyd takes
+        // the keyboard exclusively, so no Fn events arrive here. The kernel still
+        // tracks the key, so ask for its state on every wake-up instead.
+        let pressed = function.pressed().map_err(|_| ServiceError::Input)?;
+        if let Some(frame) = input_state.set_fn_pressed(origin.elapsed(), pressed)
+            && let Some(active) = connection.as_mut()
+        {
+            active.queue_input(&frame, dimensions);
+        }
     }
     Ok(())
 }

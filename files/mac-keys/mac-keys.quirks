@@ -1,0 +1,6 @@
+# keyd's virtual keyboard stands in for the built-in one. Without this, the
+# touchpad would no longer ignore your palms while you type.
+[Mac shortcuts: keyd virtual keyboard]
+MatchUdevType=keyboard
+MatchName=keyd virtual keyboard
+AttrKeyboardIntegration=internal

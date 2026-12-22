@@ -1,0 +1,70 @@
+# Mac keyboard shortcuts
+
+Optional. Makes Cmd work as on a Mac in every app, and in terminals.
+
+```bash
+sudo ./install.sh mac-keys         # then restart
+sudo ./install.sh undo mac-keys    # back to the settings you had before
+sudo ./install.sh mac-keys-test    # checks every rule on a fake keyboard; do not type during it
+```
+
+## Shortcuts
+
+| Shortcut | In apps | In terminals |
+|---|---|---|
+| Cmd+C, Cmd+V | Copy, paste | Copy, paste |
+| Cmd+X, Z, Shift+Z, S | Cut, undo, redo, save | Nothing |
+| Cmd+A, Cmd+F | Select all, find | Select all, find |
+| Cmd+T, W, N | New tab, close tab, new window | The same |
+| Cmd+Q | Close the window | Close the window |
+| Cmd+K | What the app does with Ctrl+K | Clear the screen and history |
+| Cmd+1 to 9 | Go to that tab, in browsers | Go to that tab |
+| Cmd+Shift+[ or ] | Previous or next tab | The same |
+| Cmd+[ or ] | Back, forward | Nothing |
+| Cmd+Left, Right | Start or end of the line | The same |
+| Cmd+Up, Down | Top or bottom of the document | Nothing |
+| Cmd+Backspace | Delete to the start of the line | The same |
+| Option+Left, Right | Move by word | The same |
+| Option+Backspace | Delete a word | The same |
+| Ctrl+C, Ctrl+D and so on | As on Linux | Stop the program, end input and so on |
+
+Everywhere:
+
+| Shortcut | Action |
+|---|---|
+| Cmd+Space | Search and overview |
+| **Ctrl+Space** | **Switch the keyboard language** |
+| Cmd+Tab, Cmd+` | Next app, next window of the same app |
+| Cmd+H, Cmd+M | Minimise |
+| Cmd+Shift+3 | Screenshot of the whole screen |
+| Cmd+Shift+4 or 5 | Screenshot tool |
+| Cmd+Ctrl+F | Full screen |
+| Cmd+Ctrl+Q | Lock the screen |
+| Ctrl+Left, Right | Previous or next desktop |
+| Ctrl+Up | Overview |
+
+Different from a Mac:
+
+- Cmd+Q closes the window in front, not every window of the app.
+- Option does not type special characters such as ©.
+- Any Cmd key not listed acts as Ctrl in apps and does nothing in terminals.
+- Other keyboards you connect get the same shortcuts. Their Windows key is Cmd.
+
+## How it works
+
+- **[keyd](https://github.com/rvaiya/keyd)**, from Ubuntu's packages, changes the keys before any app sees them. The rules are in `files/mac-keys/mac-keys.conf`.
+- **A GNOME extension** notices whether a terminal is in front. It has to: Cmd+C is Ctrl+C in apps, but in a terminal Ctrl+C stops the running program.
+- **`mac-keys-focus`**, a small service, passes that on to keyd. It accepts two messages, "terminal" and "app". The extension does not get direct access to keyd, because that would allow running commands as root.
+- **Terminal rules are the default**, at login and whenever the extension is not running.
+- **The Touch Bar service is patched.** keyd takes the keyboard for itself, so the original service would no longer see Fn and could not show F1 to F12. The patched one asks the kernel whether Fn is held.
+- **A libinput setting** marks keyd's keyboard as built in, so the touchpad still ignores your palms while you type.
+
+## Change the rules
+
+Edit `/etc/keyd/mac-keys.conf`, then run `sudo systemctl restart keyd`. `man keyd.rvaiya` explains the format.
+
+To treat another app as a terminal, add part of its window class to `TERMINALS` in `~/.local/share/gnome-shell/extensions/mac-keys@macbookpro14-3-ubuntu/extension.js`, then log out and in.
+
+## If the keyboard misbehaves
+
+`sudo systemctl stop keyd` turns the rules off until the next restart. If you cannot type, connect from another computer, or hold Esc during start, choose recovery mode, and run `systemctl disable keyd` in the root shell.

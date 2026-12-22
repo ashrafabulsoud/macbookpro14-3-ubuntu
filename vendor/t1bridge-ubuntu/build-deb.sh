@@ -8,7 +8,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 SRC=${SRC:-$HERE/../t1bridge}	# T1Bridge source tree, already built with cargo
 UPSTREAM=0.1.12
-REV=${REV:-1}
+REV=${REV:-2}
 VER="$UPSTREAM-$REV"
 CAMERA=${CAMERA:-0}
 OUT="$HERE/out"

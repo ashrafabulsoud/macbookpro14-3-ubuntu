@@ -1,0 +1,44 @@
+#!/usr/bin/python3 -I
+"""Switch the keyd layers between terminal and app rules.
+
+The GNOME extension runs as the user and must not get access to keyd's own
+socket: whoever can use that can run commands as root. This service sits in
+between and understands exactly two one-byte messages, `t` and `a`.
+"""
+import os
+import socket
+import subprocess
+import sys
+
+SOCKET = "/run/mac-keys/focus.sock"
+KEYD = "/usr/bin/keyd.rvaiya" if os.path.exists("/usr/bin/keyd.rvaiya") else "keyd"
+MODES = {
+    b"t": ["leftmeta=layer(tcmd)", "rightmeta=layer(tcmd)",
+           "opt.left=A-b", "opt.right=A-f", "opt.backspace=A-backspace", "opt.delete=A-d"],
+    b"a": ["leftmeta=layer(cmd)", "rightmeta=layer(cmd)",
+           "opt.left=C-left", "opt.right=C-right", "opt.backspace=C-backspace", "opt.delete=C-delete"],
+}
+
+
+def main():
+    try:
+        os.unlink(SOCKET)
+    except FileNotFoundError:
+        pass
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+    s.bind(SOCKET)
+    os.chmod(SOCKET, 0o666)
+    current = None  # keyd forgets the mode when it restarts, and so do we: same unit chain
+    while True:
+        message = s.recv(16)
+        bindings = MODES.get(message)
+        if bindings is None or message == current:
+            continue
+        r = subprocess.run([KEYD, "bind", *bindings], capture_output=True, text=True, timeout=5)
+        if r.returncode or "ERROR" in r.stdout + r.stderr:
+            print((r.stdout + r.stderr).strip(), file=sys.stderr, flush=True)
+        else:
+            current = message
+
+
+main()

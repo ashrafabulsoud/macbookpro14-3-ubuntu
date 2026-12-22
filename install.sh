@@ -17,6 +17,8 @@ R_USBMUX_STOCK=/usr/lib/udev/rules.d/39-usbmuxd.rules
 NVRAM=/lib/firmware/brcm/brcmfmac43602-pcie.txt
 SOCW=/etc/modprobe.d/t1-no-socw.conf
 LID=/etc/systemd/logind.conf.d/50-t1-no-sleep.conf
+KEYS_EXT=mac-keys@macbookpro14-3-ubuntu
+KEYS_CONF=/etc/keyd/mac-keys.conf
 SLEEP_TARGETS="sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target"
 YES=0 FORCE=0 MAC='' NO_NVRAM=0 FROM=''
 
@@ -36,7 +38,10 @@ usage: sudo ./install.sh COMMAND [options]
                 (turns sleep off)
   fingerprint   load the sensor's data, then turn Touch ID on for sudo and pop-ups
                 once a finger is enrolled
-  undo PART     PART is wifi, speakers, touchbar or fingerprint
+  mac-keys      optional: Mac keyboard shortcuts everywhere, also in terminals
+                                                       then: restart
+  mac-keys-test check the shortcut rules on a fake keyboard
+  undo PART     PART is wifi, speakers, touchbar, fingerprint or mac-keys
 
   --yes         do not ask for confirmation
   --force       continue on an untested Mac model
@@ -154,6 +159,10 @@ do_check() {
 		next=${next:-"full shutdown"}; fi
 	if grep -qs '# t1bridge-ubuntu' /etc/pam.d/sudo; then ok "Touch ID" "on for sudo and pop-ups"
 	else ok "Touch ID" "not on"; next=${next:-"sudo ./install.sh fingerprint"}; fi
+	if [ -e "$KEYS_CONF" ]; then
+		if systemctl is-active -q keyd mac-keys-focus; then ok "Mac keys" "on"
+		else ok "Mac keys" "installed, restart needed"; next=${next:-restart}; fi
+	else ok "Mac keys" "off (optional: sudo ./install.sh mac-keys)"; fi
 	echo; echo "Next: ${next:-nothing, everything is in place}"
 }
 
@@ -262,11 +271,17 @@ do_t1_backup() {
 	echo "  It holds this Mac's hardware identity: never share it or put it in a repository."
 }
 
+build_t1bridge_deb() {
+	say "Building T1Bridge"
+	logged t1bridge-build as_user "$HERE/build-t1bridge.sh"
+	logged t1bridge-deb as_user env CAMERA=1 SRC="$V/t1bridge" "$V/t1bridge-ubuntu/build-deb.sh"
+}
+
 usbmux_rule() { sed 's#|5ac/8600/\*##g' "$R_USBMUX_STOCK"; }
 
 do_touchbar() {
 	need_user; need_model
-	local b=$V/t1bridge u=$V/t1bridge-ubuntu tmp
+	local u=$V/t1bridge-ubuntu tmp
 	[ "$(t1_mode)" = 8600 ] && t1_files || die "the T1 is not running yet. Run: sudo ./install.sh check"
 	[ -S "/run/user/$UID_/bus" ] || die "run this from a terminal on your desktop"
 	confirm yes "T1Bridge does not support sleep, so this turns sleep off: closing the lid will only
@@ -278,10 +293,9 @@ lock the screen. It also replaces Ubuntu's fingerprint packages with patched one
 			fprintd libpam-fprintd "linux-headers-$(uname -r)"
 		logged fprint-fetch as_user env BUNDLED_SOURCES="$S/ubuntu" "$u/build-fprint.sh" --fetch-only
 		apt_checked build-dep "$u"/out/fprint/src/libfprint-*/ "$u"/out/fprint/src/fprintd-*/
-		say "Building T1Bridge"; logged t1bridge-build as_user "$HERE/build-t1bridge.sh"
 		say "Building the fingerprint packages"
 		logged fprint-build as_user env BUNDLED_SOURCES="$S/ubuntu" "$u/build-fprint.sh"
-		logged t1bridge-deb as_user env CAMERA=1 SRC="$b" "$u/build-deb.sh"
+		build_t1bridge_deb
 	fi
 	say "Settings that must be in place before the driver starts"
 	put "$F/touchbar/t1-no-socw.conf" "$SOCW"
@@ -338,6 +352,81 @@ After verify-match, run this step again: sudo ./install.sh fingerprint
 EOF
 }
 
+# GNOME settings the Mac shortcuts change: schema, key, new value
+KEYS_SETTINGS=(
+	"org.gnome.shell.keybindings|toggle-overview|['<Super>space']"
+	"org.gnome.desktop.wm.keybindings|switch-input-source|['<Control>space', 'XF86Keyboard']"
+	"org.gnome.desktop.wm.keybindings|switch-input-source-backward|['<Shift><Control>space', '<Shift>XF86Keyboard']"
+	"org.gnome.Ptyxis.Shortcuts|copy-clipboard|'<ctrl><shift>c'"
+	"org.gnome.Ptyxis.Shortcuts|paste-clipboard|'<ctrl><shift>v'"
+	"org.gnome.Ptyxis.Shortcuts|reset-and-clear|'<ctrl><shift>k'"
+)
+
+do_mac_keys() {
+	need_user
+	local v entry schema key value saved=$UHOME/.local/state/mac-keys-settings.txt
+	[ -S "/run/user/$UID_/bus" ] || die "run this from a terminal on your desktop"
+	confirm yes "This makes Cmd work as on a Mac in every app and in terminals. Ctrl+Space will switch
+the keyboard language, and Cmd+Space will open search. Your current settings are saved for undo."
+	v=$(dpkg-query -W -f='${db:Status-Status} ${Version}' t1bridge-ubuntu 2>/dev/null || :)
+	if [[ $v == installed* ]] && dpkg --compare-versions "${v#* }" lt 0.1.12-2; then
+		# Older builds lose the Fn key when keyd takes the keyboard.
+		build_t1bridge_deb
+		say "Updating T1Bridge, so that the Touch Bar keeps seeing the Fn key"
+		apt_checked install "$V/t1bridge-ubuntu/out/t1bridge-ubuntu_0.1.12-2_amd64.deb"
+	fi
+	say "Installing keyd and the rules"
+	put "$F/mac-keys/mac-keys.conf" "$KEYS_CONF.new"
+	apt_checked install --no-install-recommends keyd
+	install -D -m 0755 "$F/mac-keys/mac-keys-focus" /usr/local/lib/mac-keys/mac-keys-focus
+	put "$F/mac-keys/mac-keys-focus.service" /etc/systemd/system/mac-keys-focus.service
+	if [ -e /etc/libinput/local-overrides.quirks ] && ! cmp -s "$F/mac-keys/mac-keys.quirks" /etc/libinput/local-overrides.quirks
+	then echo "  /etc/libinput/local-overrides.quirks exists already: left alone"
+	else put "$F/mac-keys/mac-keys.quirks" /etc/libinput/local-overrides.quirks; fi
+	mv "$KEYS_CONF.new" "$KEYS_CONF"
+	systemctl daemon-reload
+	systemctl enable keyd mac-keys-focus >/dev/null 2>&1
+	say "Desktop and terminal settings"
+	as_user mkdir -p "$UHOME/.local/state" "$UHOME/.local/share/gnome-shell/extensions/$KEYS_EXT"
+	as_user cp "$F/mac-keys/$KEYS_EXT/metadata.json" "$F/mac-keys/$KEYS_EXT/extension.js" \
+		"$UHOME/.local/share/gnome-shell/extensions/$KEYS_EXT/"
+	if [ ! -e "$saved" ]; then
+		for entry in "${KEYS_SETTINGS[@]}"; do
+			IFS='|' read -r schema key value <<<"$entry"
+			value=$(in_session gsettings get "$schema" "$key" 2>/dev/null) && echo "$schema|$key|$value"
+		done | as_user tee "$saved" >/dev/null
+	fi
+	for entry in "${KEYS_SETTINGS[@]}"; do
+		IFS='|' read -r schema key value <<<"$entry"
+		in_session gsettings set "$schema" "$key" "$value" 2>/dev/null || echo "  skipped: $schema $key"
+	done
+	extension_list add
+	say "Done. Restart the Mac: the shortcuts start with the next login. See docs/MAC-SHORTCUTS.md"
+}
+
+extension_list() { # add or remove KEYS_EXT; works before GNOME has seen the extension
+	local now
+	now=$(in_session gsettings get org.gnome.shell enabled-extensions)
+	now=$(python3 -I -c 'import ast,sys
+v=ast.literal_eval(sys.argv[1].replace("@as ","")); e=sys.argv[3]
+v=[x for x in v if x!=e]+([e] if sys.argv[2]=="add" else []); print(v)' "$now" "$1" "$KEYS_EXT")
+	in_session gsettings set org.gnome.shell enabled-extensions "$now"
+}
+
+do_mac_keys_test() {
+	need_root
+	[ -e "$KEYS_CONF" ] || die "install mac-keys first"
+	local rc=0; was=0
+	systemctl is-active -q keyd && was=1
+	trap 'rm -f /run/mac-keys-test.conf; mount | grep -q " $KEYS_CONF " && umount "$KEYS_CONF"; systemctl stop keyd; [ "$was" = 0 ] || systemctl start keyd' EXIT
+	# The same rules, but for the fake keyboard only
+	sed -e 's/^\*$/1234:5678/' -e '/^-05ac:8600$/d' "$F/mac-keys/mac-keys.conf" > /run/mac-keys-test.conf
+	mount --bind /run/mac-keys-test.conf "$KEYS_CONF"
+	systemctl restart keyd; systemctl start mac-keys-focus; sleep 1
+	timeout 60 python3 -I "$HERE/tests/mac-keys-test.py" || rc=$?
+	return "$rc"
+}
+
 do_undo() {
 	need_root
 	case "${1:-}" in
@@ -362,7 +451,22 @@ do_undo() {
 		rm -rf "$UHOME/.local/share/gnome-shell/extensions/$EXT"
 		in_session gsettings reset org.gnome.settings-daemon.plugins.power ambient-enabled || :
 		say "Shut down fully to finish" ;;
-	*) die "undo what? wifi, speakers, touchbar or fingerprint (the T1 firmware cannot be undone)" ;;
+	mac-keys)
+		need_user
+		local schema key value saved=$UHOME/.local/state/mac-keys-settings.txt
+		systemctl disable --now mac-keys-focus keyd 2>/dev/null || :
+		rm -fv "$KEYS_CONF" /etc/systemd/system/mac-keys-focus.service /usr/local/lib/mac-keys/mac-keys-focus
+		rmdir /usr/local/lib/mac-keys 2>/dev/null || :
+		! cmp -s "$F/mac-keys/mac-keys.quirks" /etc/libinput/local-overrides.quirks || rm -v /etc/libinput/local-overrides.quirks
+		systemctl daemon-reload
+		if [ -e "$saved" ]; then
+			while IFS='|' read -r schema key value; do in_session gsettings set "$schema" "$key" "$value" || :; done < "$saved"
+			rm "$saved"
+		fi
+		extension_list remove
+		rm -rf "$UHOME/.local/share/gnome-shell/extensions/$KEYS_EXT"
+		say "The Mac shortcuts are off. keyd is still installed; remove it with: sudo apt remove keyd" ;;
+	*) die "undo what? wifi, speakers, touchbar, fingerprint or mac-keys (the T1 firmware cannot be undone)" ;;
 	esac
 }
 
@@ -388,6 +492,8 @@ t1-firmware) do_t1_firmware ;;
 t1-backup) do_t1_backup ;;
 touchbar) do_touchbar ;;
 fingerprint) do_fingerprint ;;
+mac-keys) do_mac_keys ;;
+mac-keys-test) do_mac_keys_test ;;
 undo) do_undo "$PART" ;;
 help|-h|--help) usage ;;
 *) usage >&2; exit 2 ;;

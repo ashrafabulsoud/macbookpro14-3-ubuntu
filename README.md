@@ -10,6 +10,7 @@ Fixes for the 15-inch 2017 MacBook Pro with Touch Bar, on Ubuntu 26.04. All the 
 | Touch Bar | Dark | Works: brightness, volume, media and function keys |
 | Camera | Not found | Works, 1280×720 at most |
 | Touch ID | Not found | Works for `sudo` and password pop-ups |
+| Keyboard shortcuts, optional | Linux style | [Mac style](docs/MAC-SHORTCUTS.md) in apps and terminals |
 
 > [!IMPORTANT]
 > **Know these before you start**
@@ -44,6 +45,7 @@ sudo ./install.sh check
 | 3. T1 firmware, only if missing | `sudo ./install.sh t1-firmware` | Copy the backup off the Mac, then **shut down fully** |
 | 4. Touch Bar and camera | `sudo ./install.sh touchbar` | **Shut down fully** |
 | 5. Touch ID | `sudo ./install.sh fingerprint` | Enrol a finger as it explains, then run it again |
+| 6. Mac shortcuts, optional | `sudo ./install.sh mac-keys` | Restart |
 
 "Shut down fully" means Shut Down, wait 20 seconds, then turn the Mac on. Restart is not enough for the T1 chip.
 
@@ -69,6 +71,8 @@ Rules:
 - Never print, upload or commit my Wi-Fi password, serial numbers, MAC address, or
   anything from /boot/efi/EFI/APPLE.
 - I will enrol my finger myself, in my own terminal, without sudo.
+- Mac keyboard shortcuts are optional. Ask me if I want them, and show me the list in
+  docs/MAC-SHORTCUTS.md first.
 - If something fails, find the cause in the logs before trying another fix, and tell me
   what you verified and what you did not.
 
@@ -82,6 +86,7 @@ After a restart I will come back and say "continue". Start again from `check`.
 ## Undo
 
 ```bash
+sudo ./install.sh undo mac-keys
 sudo ./install.sh undo fingerprint
 sudo ./install.sh undo touchbar      # also turns sleep back on
 sudo ./install.sh undo speakers
@@ -113,6 +118,8 @@ Everything specific to these fixes is built from this repository. Two things sti
 | [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) | What was wrong and why each fix works |
 | [docs/MANUAL.md](docs/MANUAL.md) | Every command, by hand |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Known problems and answers |
+| [docs/MAC-SHORTCUTS.md](docs/MAC-SHORTCUTS.md) | The Mac shortcuts, and how to change them |
+| `tests/` | The automatic check of the shortcut rules |
 | [AGENTS.md](AGENTS.md) | Rules for AI agents |
 
 ## Credits
@@ -123,6 +130,7 @@ Most of the hard work was done by other people:
 - [T1Bridge](https://github.com/standardagents/t1bridge) by its contributors: Touch Bar, camera and Touch ID
 - [t1bridge-ubuntu](https://github.com/nonderbe/t1bridge-ubuntu) by Niels Onderbeke: T1Bridge for Ubuntu
 - [snd_hda_macbookpro](https://github.com/davidjo/snd_hda_macbookpro) by davidjo and contributors: speakers
+- [keyd](https://github.com/rvaiya/keyd) by Raheman Vaiya: keyboard remapping (installed from Ubuntu)
 - [libimobiledevice](https://github.com/libimobiledevice), [libfprint and fprintd](https://fprint.freedesktop.org/), and [kernel bug 193121](https://bugzilla.kernel.org/show_bug.cgi?id=193121) for the Wi-Fi board settings
 
 The scripts and documents written for this repository are under the [MIT licence](LICENSE). Everything in `vendor/` and `sources/` keeps its own licence: see [THIRD_PARTY.md](THIRD_PARTY.md).

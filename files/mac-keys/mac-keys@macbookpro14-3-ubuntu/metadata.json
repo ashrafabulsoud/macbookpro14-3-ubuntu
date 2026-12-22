@@ -1,0 +1,8 @@
+{
+  "uuid": "mac-keys@macbookpro14-3-ubuntu",
+  "name": "Mac shortcuts: app detection",
+  "description": "Tells the mac-keys-focus service whether a terminal is in front, so that Cmd shortcuts fit the app.",
+  "shell-version": ["49", "50"],
+  "session-modes": ["user"],
+  "url": "https://github.com/ashrafabulsoud/macbookpro14-3-ubuntu"
+}

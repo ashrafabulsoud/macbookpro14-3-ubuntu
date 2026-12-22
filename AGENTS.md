@@ -21,6 +21,7 @@ Run the installer with `sudo` from the user's own account. `touchbar` must run i
 - Run `fprintd-delete` as a fix.
 - Enrol a finger for the user, or run `fprintd-enroll` as root. T1Bridge only accepts the desktop user.
 - Install `broadcom-sta` or `wl`.
+- Add the user to the `keyd` group. That group can run commands as root.
 - Format or clean the EFI partition.
 - Restart networking while the user depends on USB tethering.
 - Print, upload or commit passwords, MAC addresses, serial numbers, ECIDs, or anything from `EFI/APPLE` or `/var/lib/t1-revive/private`.
