@@ -1,0 +1,17 @@
+# Build results
+/vendor/t1bridge/target/
+/vendor/t1bridge-ubuntu/out/
+/vendor/t1-revive/prefix/
+/vendor/t1-revive/vendor/src/
+/vendor/t1-revive/vendor/build/
+/vendor/snd_hda_macbookpro/build/
+
+# Private T1 data and Apple firmware: never commit
+*PRIVATE*
+FDRData*
+*.memboot
+*.shsh*
+*.im4p
+*.im4m
+*.ipsw
+EFI/

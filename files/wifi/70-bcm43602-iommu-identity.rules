@@ -1,0 +1,4 @@
+# BCM43602 Wi-Fi firmware reads from write-only DMA buffers; the IOMMU blocks that and the firmware hangs on association.
+# Use an identity (passthrough) IOMMU domain for this card only. Must be set before brcmfmac binds.
+# Undo: delete this file and reboot.
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x14e4", ATTR{device}=="0x43ba", ATTR{iommu_group/type}="identity"
